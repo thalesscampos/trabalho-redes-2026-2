@@ -126,8 +126,52 @@ def detect_backoffs(t, cwnd, ssthresh=None, drop_frac: float = 0.2,
 
     Devolve (t_reducoes, t_timeouts), dois arrays de instantes em segundos.
     """
-    # TODO (Parte 4, pergunta 4.3)
-    raise NotImplementedError
+    t_arr = np.asarray(t, dtype=float)
+    cwnd_arr = np.asarray(cwnd, dtype=float)
+    ss_arr = (
+        pd.to_numeric(pd.Series(ssthresh), errors="coerce").to_numpy(dtype=float)
+        if ssthresh is not None
+        else None
+    )
+
+    t_reducoes: list[float] = []
+    t_timeouts: list[float] = []
+    last_valid_ss = np.nan
+
+    if ss_arr is not None and len(ss_arr) > 0 and np.isfinite(ss_arr[0]):
+        last_valid_ss = ss_arr[0]
+
+    for k in range(1, len(t_arr)):
+        if not (np.isfinite(cwnd_arr[k]) and np.isfinite(cwnd_arr[k - 1])):
+            continue
+
+        ss_changed = False
+        if ss_arr is not None and np.isfinite(ss_arr[k]):
+            if np.isnan(last_valid_ss) or ss_arr[k] != last_valid_ss:
+                ss_changed = True
+            last_valid_ss = ss_arr[k]
+
+        cwnd_dropped = cwnd_arr[k] < (1.0 - drop_frac) * cwnd_arr[k - 1]
+
+        if ss_changed or cwnd_dropped:
+            # Verifica se a janela colapsou para <= timeout_cwnd (1 ou 2 pacotes)
+            lookahead = cwnd_arr[k : min(k + 3, len(cwnd_arr))]
+            finite_la = lookahead[np.isfinite(lookahead)]
+            is_timeout = (
+                cwnd_arr[k - 1] > timeout_cwnd
+                and finite_la.size > 0
+                and np.min(finite_la) <= timeout_cwnd
+            )
+
+            tk = float(t_arr[k])
+            if is_timeout:
+                if not t_timeouts or (tk - t_timeouts[-1]) > 0.05:
+                    t_timeouts.append(tk)
+            else:
+                if not t_reducoes or (tk - t_reducoes[-1]) > 0.05:
+                    t_reducoes.append(tk)
+
+    return np.asarray(t_reducoes, dtype=float), np.asarray(t_timeouts, dtype=float)
 
 
 def sync_estimate(backoffs: list[tuple[float, str]], n: int, delta: float) -> tuple[float, float]:

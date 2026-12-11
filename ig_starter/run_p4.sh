@@ -1,17 +1,21 @@
 #!/bin/bash
-# Varredura de exemplo da Parte 4: algoritmo x numero de fluxos x buffer x repeticao.
-# Uso: sudo ./run_p4.sh   (ajuste REPS e as listas abaixo; cada rodada leva ~3 min)
+# Executa as repeticoes obrigatorias da Parte 4 (Reno, n=2, B=100) e gera os graficos.
+# Uso: sudo ./run_p4.sh   (aceita overrides: REPS=5 CC_LIST="reno cubic" sudo -E ./run_p4.sh)
 set -e
 cd "$(dirname "$0")"
-REPS=${REPS:-5}
+
+REPS=${REPS:-3}
+CC_LIST=${CC_LIST:-"reno"}
+N_LIST=${N_LIST:-"2"}
+B_LIST=${B_LIST:-"100"}
 RTT=40        # ms, igual para todos os fluxos
 BW=10         # Mb/s
 STAGGER=15    # s entre os inicios dos fluxos
 DUR=120       # s apos o inicio do ultimo fluxo
 
-for cc in reno cubic; do
-  for n in 2 3 4; do
-    for B in 20 100; do
+for cc in $CC_LIST; do
+  for n in $N_LIST; do
+    for B in $B_LIST; do
       for rep in $(seq 1 "$REPS"); do
         out="dados/p4/${cc}-n${n}-B${B}/rep${rep}"
         [ -f "$out/metadata.json" ] && continue   # retoma de onde parou
@@ -22,4 +26,8 @@ for cc in reno cubic; do
     done
   done
 done
-python3 plot_cwnd.py dados/p4/reno-n2-B100/rep1 -o p4-cwnd-reno-n2-B100.png
+
+mkdir -p ../parte4
+python3 plot_cwnd.py dados/p4/reno-n2-B100/rep1 -o ../parte4/p4-cwnd-reno-n2-B100.png
+python3 ../parte4/ex4_2.py dados/p4/reno-n2-B100/rep1 -o ../parte4/p4-decomp-reno-n2-B100.png
+python3 ../parte4/ex4_3_4.py dados/p4/reno-n2-B100/rep*
