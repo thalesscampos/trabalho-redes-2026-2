@@ -1,0 +1,43 @@
+====================================================================================
+PARTE 4 REVISADA (4.3 e 4.4) — 3 repeticoes | c = 133.3 pkts | piso = 1.00e-04
+====================================================================================
+
+[rep1] total=30 | sinc_limpos=24 | assim_limpos=6 | ambiguos=0 | timeouts=0
+  Sincronizados : n=24 | med(dU)=+0.0003 (IQR=0.0012) | med(|dU|)=0.0006 | med(b1,b2)=(0.507,0.503) | med(|b1-b2|)=0.015
+  Assimetricos  : n= 6 | med(dU)=+0.0056 (IQR=0.0388) | med(|dU|)=0.0056 | med(b1,b2)=(0.750,1.000) | med(|b1-b2|)=0.068
+
+[rep2] total=29 | sinc_limpos=26 | assim_limpos=3 | ambiguos=0 | timeouts=0
+  Sincronizados : n=26 | med(dU)=+0.0000 (IQR=0.0007) | med(|dU|)=0.0001 | med(b1,b2)=(0.506,0.500) | med(|b1-b2|)=0.007
+  Assimetricos  : n= 3 | med(dU)=+0.0000 (IQR=0.0118) | med(|dU|)=0.0000 | med(b1,b2)=(1.000,1.000) | med(|b1-b2|)=0.000
+
+[rep3] total=31 | sinc_limpos=23 | assim_limpos=8 | ambiguos=0 | timeouts=0
+  Sincronizados : n=23 | med(dU)=+0.0000 (IQR=0.0091) | med(|dU|)=0.0004 | med(b1,b2)=(0.507,0.500) | med(|b1-b2|)=0.007
+  Assimetricos  : n= 8 | med(dU)=+0.0000 (IQR=0.0091) | med(|dU|)=0.0042 | med(b1,b2)=(1.000,1.000) | med(|b1-b2|)=0.014
+
+--- Resumo Global 4.3 (todas as repeticoes) ---
+  Sincronizados limpos : n=73 | med(dU)=+0.0000 (IQR=0.0008) | med(|dU|)=0.0004 | med(b1,b2)=(0.507,0.500) | med(|b1-b2|)=0.012
+  Assimetricos limpos  : n=17 | med(dU)=+0.0000 (IQR=0.0000) | med(|dU|)=0.0000 | med(b1,b2)=(1.000,1.000) | med(|b1-b2|)=0.000
+  Ambiguos excluidos   : n=0 | Timeouts excluidos: n=0
+
+--- Resumo Item 4.4 Revalidado (pares consecutivos limpos) ---
+  rep1: 15 ciclos limpos -> media = 0.5310  [0.186, 0.205, 0.198, 0.497, 0.083, 0.971, 1.000, 2.284, 0.451, 0.307, 0.370, 0.444, 0.554, 0.164, 0.250] (excluidos: {'nao_sincronizado': 9, 'ambiguo_ou_timeout': 0, 'abaixo_piso_ou_numerico': 5})
+  rep2: 8 ciclos limpos -> media = 0.6155  [0.241, 0.233, 0.231, 0.249, 0.444, 0.243, 1.000, 2.284] (excluidos: {'nao_sincronizado': 4, 'ambiguo_ou_timeout': 0, 'abaixo_piso_ou_numerico': 16})
+  rep3: 7 ciclos limpos -> media = 0.3706  [0.252, 0.240, 0.249, 0.254, 1.000, 0.233, 0.366] (excluidos: {'nao_sincronizado': 12, 'ambiguo_ou_timeout': 0, 'abaixo_piso_ou_numerico': 10})
+
+Razao media por ciclo (R = 3 repeticoes, corte > 2x piso):
+  U_{m+1} / U_m = 0.5057 +- 0.3091 (IC 95%, dp = 0.1244) | Teoria Reno: 0.2500
+
+Sensibilidade ao corte do piso de ruido:
+  corte > 1x piso (1.00e-04): n_ciclos = 30, media = 0.5161
+  corte > 2x piso (2.00e-04): n_ciclos = 30, media = 0.5161
+  corte > 4x piso (4.00e-04): n_ciclos = 21, media = 0.3294
+
+Sensibilidade a janela de agrupamento delta:
+  delta = 0.10s: sinc=42, assim=66, med(|dU|_sinc)=0.0004
+  delta = 0.16s: sinc=66, assim=31, med(|dU|_sinc)=0.0004
+  delta = 0.20s: sinc=67, assim=29, med(|dU|_sinc)=0.0004
+  delta = 0.25s: sinc=73, assim=17, med(|dU|_sinc)=0.0004
+  delta = 0.32s: sinc=79, assim= 5, med(|dU|_sinc)=0.0004
+
+CSVs exportados em: /home/vinicius/GitHub/trabalho-redes-2026-2/parte4/backoff_events.csv e /home/vinicius/GitHub/trabalho-redes-2026-2/parte4/backoff_candidates.csv
+
