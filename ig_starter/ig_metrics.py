@@ -113,66 +113,272 @@ def throughput_mbps(df: pd.DataFrame, t_from: float | None = None, t_to: float |
 
 
 # ----------------------------------------------------------------------------- TODO
-def detect_backoffs(t, cwnd, ssthresh=None, drop_frac: float = 0.2,
-                    timeout_cwnd: int = 2) -> tuple[np.ndarray, np.ndarray]:
-    """Detecta reducoes de janela de UM fluxo.
+# ----------------------------------------------------------------------------- deteccao de backoffs mais sofisticado pelo linux
 
-    Parametros: t, cwnd (e opcionalmente ssthresh) de um fluxo, na ordem do CSV.
-    Regra sugerida: ha uma reducao na amostra k se ssthresh mudou, ou se
-    cwnd[k] < (1 - drop_frac) cwnd[k-1]. Atencao: no Linux a cwnd cai aos poucos durante
-    a recuperacao (PRR, RFC 6937), ao longo de ~1 RTT; amostrando a cada 10 ms, a queda
-    entre duas amostras seguidas costuma ser pequena. A mudanca de ssthresh e o sinal
-    mais confiavel. Uma reducao para cwnd <= timeout_cwnd e um timeout.
+# O script antigo media $Udepois num tempo fixo no meio da descida gradual do PRR do Linux
+# usar razão Udepois / Uantes explode artificialmente quando Uantes está perto de zero por causa de 1 único pacote de diferença 
+# faz mais sentido olhar pra DeltaU = Udepois - Uantes, o equivalente a Udepois / Uantes = 1 é DeltaU=0
+SENTINEL_SSTHRESH = 2147483647  # 0x7fffffff (valor inicial do Linux antes do 1o backoff)
 
-    Devolve (t_reducoes, t_timeouts), dois arrays de instantes em segundos.
+
+def threshold_changes(h: np.ndarray, sentinel: float = SENTINEL_SSTHRESH) -> np.ndarray:
+    """Indices k > 0 onde h[k] != h[k-1], ambos finitos, positivos e nao sentinela."""
+    h = np.asarray(h, dtype=float)
+    valid = np.isfinite(h) & (h > 0) & (h < sentinel)
+    return np.flatnonzero(valid[1:] & valid[:-1] & (h[1:] != h[:-1])) + 1
+
+
+def cwnd_candidates(
+    t: np.ndarray,
+    w: np.ndarray,
+    rtt: np.ndarray,
+    drop: float = 0.25,
+    max_gap: float = 0.10,
+) -> list[dict]:
+    """Detector complementar pico-vale para quedas acumuladas de cwnd (PRR / ssthresh constante)."""
+    t, w, rtt = map(lambda a: np.asarray(a, dtype=float), (t, w, rtt))
+    n = len(t)
+    cands: list[dict] = []
+    if n < 3:
+        return cands
+
+    dt = np.diff(t)
+    i = 1
+    while i < n - 1:
+        if not (np.isfinite(rtt[i]) and rtt[i] > 0 and np.isfinite(w[i]) and w[i] > 0):
+            i += 1
+            continue
+        if not (np.isfinite(w[i - 1]) and np.isfinite(w[i + 1])):
+            i += 1
+            continue
+        if not (w[i] >= w[i - 1] and w[i] > w[i + 1]):
+            i += 1
+            continue
+
+        j = int(np.searchsorted(t, t[i] + 2.0 * rtt[i], side="right"))
+        if j <= i + 1:
+            i += 1
+            continue
+        # Nao atravessa NaNs nem lacunas longas
+        if not np.all(np.isfinite(w[i:j])) or np.any(dt[i : j - 1] > max_gap):
+            i += 1
+            continue
+
+        k = i + int(np.argmin(w[i:j]))
+        if k > i and w[k] <= (1.0 - drop) * w[i]:
+            cands.append({
+                "peak": i,
+                "valley": k,
+                "onset": i + 1,
+                "t": float(t[i + 1]),
+                "t_peak": float(t[i]),
+                "t_valley": float(t[k]),
+                "w_peak": float(w[i]),
+                "w_valley": float(w[k]),
+                "source": "cwnd",
+            })
+            # Avanca alem do vale para consolidar a mesma trajetoria de recuperacao
+            i = max(i + 1, k)
+        else:
+            i += 1
+    return cands
+
+
+def detect_backoff_episodes(
+    t,
+    cwnd,
+    ssthresh=None,
+    rtt_s=None,
+    drop_frac: float = 0.25,
+    timeout_cwnd: int = 2,
+    default_rtt_s: float = 0.04,
+    max_gap: float = 0.10,
+) -> tuple[list[dict], list[dict]]:
+    """Detecta episodios detalhados de backoff e candidatos rejeitados de um fluxo.
+
+    Preserva toda a rastreabilidade (fontes, picos, vales, sobreposicoes e rejeicoes).
     """
     t_arr = np.asarray(t, dtype=float)
-    cwnd_arr = np.asarray(cwnd, dtype=float)
+    w_arr = np.asarray(cwnd, dtype=float)
+    n = len(t_arr)
+    if n < 2:
+        return [], []
+
+    if rtt_s is not None:
+        rtt_arr = np.asarray(rtt_s, dtype=float)
+        rtt_arr = np.where(np.isfinite(rtt_arr) & (rtt_arr > 0), rtt_arr, default_rtt_s)
+    else:
+        rtt_arr = np.full(n, default_rtt_s, dtype=float)
+
     ss_arr = (
         pd.to_numeric(pd.Series(ssthresh), errors="coerce").to_numpy(dtype=float)
         if ssthresh is not None
         else None
     )
 
-    t_reducoes: list[float] = []
-    t_timeouts: list[float] = []
-    last_valid_ss = np.nan
+    dt = np.diff(t_arr)
+    raw_cands: list[dict] = []
+    rejected: list[dict] = []
 
-    if ss_arr is not None and len(ss_arr) > 0 and np.isfinite(ss_arr[0]):
-        last_valid_ss = ss_arr[0]
+    # 1. Candidatos por mudanca de ssthresh
+    if ss_arr is not None:
+        # Registra a 1a definicao valida separadamente (nunca confirmada como perda)
+        valid_ss = np.flatnonzero(np.isfinite(ss_arr) & (ss_arr > 0) & (ss_arr < SENTINEL_SSTHRESH))
+        if valid_ss.size > 0 and valid_ss[0] > 0:
+            idx0 = int(valid_ss[0])
+            rejected.append({
+                "t": float(t_arr[idx0]),
+                "onset": idx0,
+                "source": "ssthresh_init",
+                "reason": "primeira_definicao_ssthresh",
+            })
 
-    for k in range(1, len(t_arr)):
-        if not (np.isfinite(cwnd_arr[k]) and np.isfinite(cwnd_arr[k - 1])):
+        for k in threshold_changes(ss_arr):
+            k = int(k)
+            # Checa continuidade na vizinhanca
+            if k > 0 and dt[k - 1] > max_gap:
+                rejected.append({
+                    "t": float(t_arr[k]),
+                    "onset": k,
+                    "source": "ssthresh",
+                    "reason": "lacuna_temporal_antes_ssthresh",
+                })
+                continue
+
+            # Busca pico anterior (ate 1.5 RTT antes) e vale posterior (ate 2 RTT depois)
+            i_start = int(np.searchsorted(t_arr, t_arr[k] - 1.5 * rtt_arr[k], side="left"))
+            i_end = int(np.searchsorted(t_arr, t_arr[k] + 2.0 * rtt_arr[k], side="right"))
+            i_start = max(0, i_start)
+            i_end = min(n, max(k + 1, i_end))
+
+            seg_pre = w_arr[i_start : k + 1]
+            seg_post = w_arr[k:i_end]
+            if not (np.any(np.isfinite(seg_pre)) and np.any(np.isfinite(seg_post))):
+                rejected.append({
+                    "t": float(t_arr[k]),
+                    "onset": k,
+                    "source": "ssthresh",
+                    "reason": "nan_na_vizinhanca",
+                })
+                continue
+
+            peak_idx = i_start + int(np.nanargmax(seg_pre))
+            valley_idx = k + int(np.nanargmin(seg_post))
+            w_peak = float(w_arr[peak_idx])
+            w_valley = float(w_arr[valley_idx])
+
+            # Valida se houve queda efetiva de cwnd corroborando a mudanca de ssthresh
+            if w_peak > 0 and w_valley <= (1.0 - 0.15) * w_peak:
+                # O inicio da queda ocorre apos o pico local (nunca antes do pico)
+                onset_idx = min(n - 1, peak_idx + 1)
+                raw_cands.append({
+                    "peak": peak_idx,
+                    "valley": valley_idx,
+                    "onset": onset_idx,
+                    "t": float(t_arr[onset_idx]),
+                    "t_peak": float(t_arr[peak_idx]),
+                    "t_valley": float(t_arr[valley_idx]),
+                    "w_peak": w_peak,
+                    "w_valley": w_valley,
+                    "source": "ssthresh",
+                })
+            else:
+                rejected.append({
+                    "t": float(t_arr[k]),
+                    "onset": k,
+                    "source": "ssthresh",
+                    "reason": "sem_queda_correspondente_cwnd",
+                })
+
+    # 2. Candidatos complementares por queda acumulada de cwnd (inclusive ssthresh constante)
+    for c in cwnd_candidates(t_arr, w_arr, rtt_arr, drop=drop_frac, max_gap=max_gap):
+        raw_cands.append(c)
+
+    if not raw_cands:
+        return [], rejected
+
+    # 3. Consolidacao de candidatos que pertencem a mesma trajetoria pico-vale
+    raw_cands.sort(key=lambda item: (item["t"], 0 if item["source"] == "ssthresh" else 1))
+    episodes: list[dict] = []
+
+    for cand in raw_cands:
+        if not episodes:
+            ep = dict(cand)
+            ep["sources"] = {cand["source"]}
+            ep["ambiguous"] = False
+            ep["ambiguous_reason"] = ""
+            episodes.append(ep)
             continue
 
-        ss_changed = False
-        if ss_arr is not None and np.isfinite(ss_arr[k]):
-            if np.isnan(last_valid_ss) or ss_arr[k] != last_valid_ss:
-                ss_changed = True
-            last_valid_ss = ss_arr[k]
+        prev = episodes[-1]
+        rtt_loc = float(rtt_arr[cand["onset"]])
+        same_trajectory = (
+            cand["onset"] <= prev["valley"]
+            or (cand["peak"] == prev["peak"] and cand["valley"] == prev["valley"])
+            or (cand["t"] - prev["t"]) <= 0.75 * rtt_loc
+        )
 
-        cwnd_dropped = cwnd_arr[k] < (1.0 - drop_frac) * cwnd_arr[k - 1]
-
-        if ss_changed or cwnd_dropped:
-            # Verifica se a janela colapsou para <= timeout_cwnd (1 ou 2 pacotes)
-            lookahead = cwnd_arr[k : min(k + 3, len(cwnd_arr))]
-            finite_la = lookahead[np.isfinite(lookahead)]
-            is_timeout = (
-                cwnd_arr[k - 1] > timeout_cwnd
-                and finite_la.size > 0
-                and np.min(finite_la) <= timeout_cwnd
-            )
-
-            tk = float(t_arr[k])
-            if is_timeout:
-                if not t_timeouts or (tk - t_timeouts[-1]) > 0.05:
-                    t_timeouts.append(tk)
+        if same_trajectory:
+            prev["sources"].add(cand["source"])
+            # Mantem o inicio mais cedo e o vale mais profundo da mesma trajetoria
+            if cand["onset"] < prev["onset"]:
+                prev["onset"] = cand["onset"]
+                prev["t"] = cand["t"]
+            if cand["peak"] < prev["peak"] and cand["w_peak"] >= prev["w_peak"]:
+                prev["peak"] = cand["peak"]
+                prev["t_peak"] = cand["t_peak"]
+                prev["w_peak"] = cand["w_peak"]
+            if cand["w_valley"] < prev["w_valley"]:
+                prev["valley"] = cand["valley"]
+                prev["t_valley"] = cand["t_valley"]
+                prev["w_valley"] = cand["w_valley"]
+            rejected.append({
+                "t": cand["t"],
+                "onset": cand["onset"],
+                "source": cand["source"],
+                "reason": "consolidado_mesma_trajetoria",
+            })
+        else:
+            ep = dict(cand)
+            ep["sources"] = {cand["source"]}
+            # Episodios distintos mas muito proximos (< 2 RTT) sao marcados como ambiguos
+            if (cand["t"] - prev["t_valley"]) < 1.5 * rtt_loc:
+                ep["ambiguous"] = True
+                ep["ambiguous_reason"] = "episodios_proximos_sobrepostos"
+                prev["ambiguous"] = True
+                if not prev["ambiguous_reason"]:
+                    prev["ambiguous_reason"] = "episodios_proximos_sobrepostos"
             else:
-                if not t_reducoes or (tk - t_reducoes[-1]) > 0.05:
-                    t_reducoes.append(tk)
+                ep["ambiguous"] = False
+                ep["ambiguous_reason"] = ""
+            episodes.append(ep)
 
-    return np.asarray(t_reducoes, dtype=float), np.asarray(t_timeouts, dtype=float)
+    # 4. Classificacao de possiveis timeouts (cwnd <= timeout_cwnd apos o pico, fora do t~0)
+    for ep in episodes:
+        ep["source"] = "+".join(sorted(ep["sources"]))
+        ep["is_timeout"] = bool(
+            ep["t"] > 0.5
+            and ep["w_peak"] > timeout_cwnd
+            and ep["w_valley"] <= timeout_cwnd
+        )
 
+    return episodes, rejected
+
+
+def detect_backoffs(
+    t, cwnd, ssthresh=None, drop_frac: float = 0.25, timeout_cwnd: int = 2
+) -> tuple[np.ndarray, np.ndarray]:
+    """Detecta reducoes de janela de UM fluxo (assinatura publica preservada)."""
+    episodes, _ = detect_backoff_episodes(
+        t=t,
+        cwnd=cwnd,
+        ssthresh=ssthresh,
+        drop_frac=drop_frac,
+        timeout_cwnd=timeout_cwnd,
+    )
+    t_reducoes = np.asarray([ep["t"] for ep in episodes if not ep["is_timeout"]], dtype=float)
+    t_timeouts = np.asarray([ep["t"] for ep in episodes if ep["is_timeout"]], dtype=float)
+    return t_reducoes, t_timeouts
 
 def sync_estimate(backoffs: list[tuple[float, str]], n: int, delta: float) -> tuple[float, float]:
     """Estimador da sincronizacao de perdas, s_hat = (m_bar - 1)/(n - 1).
