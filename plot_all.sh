@@ -1,3 +1,7 @@
+# Refaz os graficos e analises a partir dos dados brutos, sem rodar o Mininet.
+# Precisa dos dados das Partes 2, 4 e 5 (as Partes 2 e 5 sao puladas se faltarem).
+# Uso (na raiz do projeto): ./plot_all.sh
+
 #!/bin/bash
 set -e
 cd "$(dirname "$0")"

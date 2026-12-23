@@ -1,4 +1,13 @@
 #!/usr/bin/env python3
+"""Parte 3, item 3.1: confere o exemplo da Secao 3 do enunciado.
+
+Calcula U, I e D_IS para x = (8, 2) e x = (4, 1), com c = 10, usando o
+ig_metrics.py, verifica que D_IS = U + I e testa que U(lambda x) = U(x).
+
+Uso (na raiz do projeto): python3 parte3/ex3_1.py
+"""
+
+#!/usr/bin/env python3
 #!/usr/bin/env python3
 import sys
 from pathlib import Path
