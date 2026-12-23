@@ -3,6 +3,8 @@
 **Bufferbloat, controle de congestionamento e a geometria da informação do AIMD**
 Prof. Daniel Menasché e Prof. Heudson Mirandola
 
+**Grupo:** Thales Aragão Campos, Vinícius Siqueira da Silva Faro Nunes, Vinícius Leoni Gonçalves, Arthur Faria Azevedo, Eduardo Tavares Godinho e Ana Lu Tan
+
 Usamos o Mininet para emular um roteador gargalo e medir, no kernel Linux real, a janela de congestionamento de fluxos TCP. Depois testamos previsões da geometria da informação do AIMD: a decomposição da divergência de Itakura–Saito em injustiça + ineficiência, a contração da injustiça por β² a cada ciclo e a lei de escala janela × perda.
 
 Este repositório parte do código inicial [danielsadoc/trabalho-redes-ig](https://github.com/danielsadoc/trabalho-redes-ig).
@@ -18,6 +20,7 @@ Este repositório parte do código inicial [danielsadoc/trabalho-redes-ig](https
 - [Regenerar os gráficos](#regenerar-os-gráficos-sem-o-mininet)
 - [Formato dos dados](#formato-dos-dados)
 - [Problemas comuns](#problemas-comuns)
+- [Licenças](#licenças)
 
 ## Estrutura do repositório
 
@@ -30,13 +33,16 @@ Este repositório parte do código inicial [danielsadoc/trabalho-redes-ig](https
 | `ig_starter/plot_cwnd.py` | gráficos de cwnd, fila e RTT |
 | `ig_starter/run_p4.sh` | rodadas e gráficos da Parte 4 |
 | `ig_starter/simula_aimd.py`, `simula_cubic.py` | verificações numéricas da teoria |
+| `parte2/run_p2.sh` | rodadas da Parte 2 (q = 100 e q = 20) |
 | `parte3/ex3_1.py` | exercício 3.1 |
 | `parte4/ex4_2.py` | item 4.2: `U(t)`, `I(t)`, `D_IS(t)` |
 | `parte4/ex4_3_4.py` | itens 4.3 e 4.4 |
 | `parte4/backoff_events.csv`, `backoff_candidates.csv` | eventos detectados e candidatos rejeitados |
 | `parte5/run_p5.sh`, `analise_p5.py` | rodadas e análise da Parte 5 |
-| `plot_all.sh` | regenera os gráficos das Partes 2 e 4 |
+| `run_p2.sh`, `run_p4.sh`, `run_p5.sh` | atalhos na raiz para executar as Partes 2, 4 e 5 |
+| `plot_all.sh` | regenera os gráficos das Partes 2, 4 e 5 |
 | `faro.txt` | saída salva da análise 4.3/4.4 |
+| `LICENSE`, `LICENSE-DADOS.md` | licenças do código e dos dados |
 | `backup/` | versão original do `run_p4.sh` |
 | `ci/`, `.github/workflows/` | testes automáticos herdados do código inicial |
 
@@ -138,9 +144,7 @@ Se o desvio passa de `u` para `βu`, então `U` passa de cerca de `u²` para `β
 Três repetições, cerca de 7 minutos.
 
 ```bash
-cd ig_starter
 sudo ./run_p4.sh
-cd ..
 ```
 
 O script pula repetições que já têm `metadata.json`. Para refazer uma rodada, apague a pasta correspondente. Para 5 repetições: `sudo REPS=5 ./run_p4.sh`.
@@ -192,14 +196,11 @@ python3 parte4/ex4_3_4.py ig_starter/dados/p4/reno-n2-B100/rep*
 Cerca de 45 minutos.
 
 ```bash
-cd parte5
-sudo bash run_p5.sh
-python3 analise_p5.py
-cd ..
+sudo ./run_p5.sh
+python3 parte5/analise_p5.py
 ```
 
-- Use `sudo bash`, pois o script não tem permissão de execução no Git.
-- Para mais repetições: `sudo REPS=5 bash run_p5.sh`.
+- Para mais repetições: `sudo REPS=5 ./run_p5.sh`.
 - Os dados ficam em `parte5/dados/p5/reno-p*/rep*/`. Rodadas completas são puladas.
 - A análise descarta os primeiros 20 s (`--descarte`) e gera `p5-scaling.png`, `p5-rodadas.csv` e `p5-resumo.txt`.
 
@@ -217,18 +218,15 @@ Todas ficam bem abaixo do BDP (cerca de 417 pacotes), então o enlace não deve 
 Requer os dados brutos das rodadas.
 
 ```bash
-./plot_all.sh                 # Partes 2 e 4
-python3 parte5/analise_p5.py  # Parte 5
+./plot_all.sh   # Partes 2, 4 e 5
 ```
 
-| gráfico | origem | onde é gravado com `plot_all.sh` / análise |
+| gráfico | origem | onde é gravado |
 |---|---|---|
 | `p2-q100.png`, `p2-q20.png` | `ig_starter/dados/p2/` | raiz |
 | `p4-cwnd-reno-n2-B100.png` | `.../p4/reno-n2-B100/rep1` | `parte4/` |
 | `p4-decomp-reno-n2-B100.png` | `.../p4/reno-n2-B100/rep1` | `parte4/` |
 | `p5-scaling.png` | `parte5/dados/p5/` | `parte5/` |
-
-O `.gitignore` exclui `ig_starter/dados/` e arquivos `*.png`. Um clone novo, portanto, precisa executar os experimentos antes de gerar os gráficos.
 
 ## Formato dos dados
 
@@ -261,3 +259,10 @@ cd enunciado && pdflatex main.tex && pdflatex main.tex
 ```
 
 Os workflows em `.github/workflows/` testam o `dumbbell.py` e rodam versões curtas de experimentos. Elas não substituem as rodadas descritas acima.
+
+## Licenças
+
+- **Código:** MIT ([`LICENSE`](LICENSE)).
+- **Dados e gráficos:** CC BY 4.0 ([`LICENSE-DADOS.md`](LICENSE-DADOS.md)).
+
+As licenças cobrem apenas as contribuições do grupo. O código inicial em `ig_starter/` foi fornecido pela disciplina.
