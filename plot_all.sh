@@ -15,3 +15,8 @@ mkdir -p parte4
 python3 ig_starter/plot_cwnd.py "$P4/rep1" -o parte4/p4-cwnd-reno-n2-B100.png
 python3 parte4/ex4_2.py "$P4/rep1" -o parte4/p4-decomp-reno-n2-B100.png
 python3 parte4/ex4_3_4.py "$P4"/rep*
+
+# Parte 5
+if [ -d parte5/dados/p5 ]; then
+  python3 parte5/analise_p5.py
+fi
