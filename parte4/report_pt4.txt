@@ -1,0 +1,80 @@
+python3 parte4/ex4_3_4.py ig_starter/dados/p4/reno-n2-B100/rep* --graficos
+4.3 | Reno | c=133.33 pacotes | MD proporcional implica delta_U=0
+
+[rep1] delta=0.2517s | timeouts=0
+  sincronizado: delta_U n=26 media=-0.000550 mediana=0.000000 IQR=0.000613 | mediana |delta_U|=0.000379
+    medianas beta=[0.5 0.5] | mediana amplitude beta=0.0074
+    mediana U_pos/U_pre acima do piso inicial=1.015548 (n=22)
+  assimetrico: delta_U n=2 media=0.125314 mediana=0.125314 IQR=0.002617 | mediana |delta_U|=0.125314
+    medianas beta=[0.4963 1.0148] | mediana amplitude beta=0.5185
+  soma cwnd pre-perda media=136.21 pacotes
+  descartes: {'fora_da_rodada_comum': 3}
+
+[rep2] delta=0.2517s | timeouts=0
+  sincronizado: delta_U n=27 media=-0.002949 mediana=0.000000 IQR=0.000055 | mediana |delta_U|=0.000055
+    medianas beta=[0.5 0.5] | mediana amplitude beta=0.0075
+    mediana U_pos/U_pre acima do piso inicial=0.750192 (n=20)
+  assimetrico: n=0
+  soma cwnd pre-perda media=136.04 pacotes
+  descartes: {'fora_da_rodada_comum': 4}
+
+[rep3] delta=0.2516s | timeouts=0
+  sincronizado: delta_U n=26 media=0.001369 mediana=0.000000 IQR=0.000638 | mediana |delta_U|=0.000055
+    medianas beta=[0.5 0.5] | mediana amplitude beta=0.0075
+    mediana U_pos/U_pre acima do piso inicial=1.000000 (n=22)
+  assimetrico: delta_U n=2 media=0.127839 mediana=0.127839 IQR=0.005143 | mediana |delta_U|=0.127839
+    medianas beta=[0.7574 0.7536] | mediana amplitude beta=0.5184
+    mediana U_pos/U_pre acima do piso inicial=2424.536440 (n=1)
+  soma cwnd pre-perda media=136.32 pacotes
+  descartes: {'fora_da_rodada_comum': 3}
+
+Global 4.3
+  sincronizado: delta_U n=79 media=-0.000738 mediana=0.000000 IQR=0.000426 | mediana |delta_U|=0.000055
+    medianas beta=[0.5 0.5] | mediana amplitude beta=0.0075
+    mediana U_pos/U_pre acima do piso inicial=1.000000 (n=64)
+  assimetrico: delta_U n=4 media=0.126577 mediana=0.125314 IQR=0.006498 | mediana |delta_U|=0.125314
+    medianas beta=[0.5    1.0147] | mediana amplitude beta=0.5184
+    mediana U_pos/U_pre acima do piso inicial=2424.536440 (n=1)
+  soma cwnd pre-perda media=136.19 pacotes
+  descartes: {'fora_da_rodada_comum': 10}
+
+4.4 | corte inicial > 2 x piso local | limite Reno = 0.25
+  rep1: n=18 media=0.440472 mediana=0.249797 IQR=0.298278 [0.235238, 0.219573, 0.535928, 0.249675, 0.249919, 2.217565, 1.029856, 0.111087, 0.300924, 0.333021, 0.212238, 1.000000, 0.630463, 0.000000, 0.178486, 0.310311, 0.114209, 0.000000]
+    descartes: {'fora_da_rodada_comum': 3, 'slow_start': 1, 'assimetrico': 4, 'piso_inicial': 4}
+    media ideal exata nos mesmos picos=0.248162
+    eventos 10 -> 11 | R=2.217565 | S=136 -> 137 | k (pre, pos, proximo pre)=(2, 2, 3)
+    eventos 11 -> 12 | R=1.029856 | S=137 -> 135 | k (pre, pos, proximo pre)=(3, 2, 3)
+    eventos 18 -> 19 | R=1.000000 | S=135 -> 135 | k (pre, pos, proximo pre)=(-5, -3, -5)
+  rep2: n=8 media=0.762751 mediana=0.360735 IQR=0.129445 [0.237806, 0.294472, 0.372061, 0.396019, 0.349410, 0.450945, 4.001298, 0.000000]
+    descartes: {'fora_da_rodada_comum': 4, 'slow_start': 1, 'piso_inicial': 17}
+    media ideal exata nos mesmos picos=0.247923
+    eventos 11 -> 12 | R=4.001298 | S=136 -> 136 | k (pre, pos, proximo pre)=(2, 2, 4)
+  rep3: n=14 media=0.391421 mediana=0.231240 IQR=0.279440 [0.242446, 0.219573, 0.404180, 0.331061, 1.000000, 0.000000, 0.220034, 0.339158, 0.039896, 2.283774, 0.111087, 0.000000, 0.000000, 0.288680]
+    descartes: {'fora_da_rodada_comum': 3, 'slow_start': 1, 'piso_inicial': 8, 'assimetrico': 4}
+    media ideal exata nos mesmos picos=0.247801
+    eventos 9 -> 10 | R=1.000000 | S=136 -> 136 | k (pre, pos, proximo pre)=(4, 2, 4)
+    eventos 18 -> 19 | R=2.283774 | S=136 -> 135 | k (pre, pos, proximo pre)=(-2, -2, -3)
+  Ciclos agrupados: n=40 media=0.487760 mediana=0.269299 IQR=0.235643
+  Media das repeticoes (R=3): 0.531548
+  IC 95% [0.030396, 1.032700] | dp=0.201725
+
+Sensibilidade ao piso local | contagens e medias de cada repeticao
+  inicial  1x 19/0.4173 18/0.6740 18/0.6362 | agrupado n=55 media=0.572942 mediana=0.294472 IQR=0.888913
+  inicial  2x 18/0.4405 8/0.7628 14/0.3914 | agrupado n=40 media=0.487760 mediana=0.269299 IQR=0.235643
+  inicial  4x 18/0.4405 8/0.7628 14/0.3914 | agrupado n=40 media=0.487760 mediana=0.269299 IQR=0.235643
+  inicial  8x 17/0.3359 7/0.3001 12/0.2663 | agrupado n=36 media=0.305771 mediana=0.249797 IQR=0.192656
+  inicial 16x 14/0.3264 6/0.2750 10/0.3085 | agrupado n=30 media=0.310159 mediana=0.269299 IQR=0.127274
+  ambos    1x 16/0.4955 13/0.9332 14/0.8180 | agrupado n=43 media=0.732833 mediana=0.349410 IQR=0.759874
+  ambos    2x 15/0.5212 7/0.8717 10/0.5369 | agrupado n=32 media=0.602757 mediana=0.320686 IQR=0.235027
+  ambos    4x 15/0.5212 7/0.8717 10/0.5369 | agrupado n=32 media=0.602757 mediana=0.320686 IQR=0.235027
+  ambos    8x 13/0.4115 5/0.3300 8/0.3806 | agrupado n=26 media=0.386339 mediana=0.305618 IQR=0.154149
+  ambos   16x 11/0.3824 4/0.3251 8/0.3806 | agrupado n=23 media=0.371798 mediana=0.300924 IQR=0.147518
+
+Sensibilidade ao agrupamento | 4.3 e 4.4
+  0.10s sinc=48 assim=66 descartes=10 mediana |delta_U|=0.000055 | n=18 media=0.589902 mediana=0.246061 IQR=0.249480
+  0.16s sinc=76 assim=10 descartes=10 mediana |delta_U|=0.000055 | n=35 media=0.525461 mediana=0.288680 IQR=0.184194
+  0.20s sinc=79 assim=4 descartes=10 mediana |delta_U|=0.000055 | n=40 media=0.487760 mediana=0.269299 IQR=0.235643
+  0.25s sinc=79 assim=4 descartes=10 mediana |delta_U|=0.000055 | n=40 media=0.487760 mediana=0.269299 IQR=0.235643
+  0.32s sinc=79 assim=4 descartes=10 mediana |delta_U|=0.000055 | n=40 media=0.487760 mediana=0.269299 IQR=0.235643
+
+Auditoria em /home/vinicius/GitHub/trabalho-redes-2026-2/parte4

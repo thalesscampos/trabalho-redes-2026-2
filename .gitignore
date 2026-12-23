@@ -3,8 +3,8 @@ __pycache__/
 .pytest_cache/
 
 # dados e graficos gerados pelos experimentos
-ig_starter/dados/
-*.png
+# ig_starter/dados/
+# *.png
 
 # LaTeX
 *.aux

@@ -1,0 +1,28 @@
+== reno: 12 rodadas, descartando os primeiros 20 s ==
+     p n w_medio  desvio   IC95 Mathis w/Mathis
+0.0002 3   98.36   13.96  34.68  86.27     1.14
+ 0.001 3   39.13   1.394  3.463  38.58    1.014
+ 0.005 3   17.84  0.4222  1.049  17.25    1.034
+  0.02 3   8.565 0.07493 0.1862  8.627   0.9928
+
+ajuste log-log (todas as rodadas, gl = 10): inclinacao = -0.524 [-0.552; -0.497],  R2 = 0.9945
+alfa estimado = 1.91  IC95% [1.81; 2.01]   (teoria: 2.00)
+inclinacao local entre p vizinhos: -0.573, -0.488, -0.529   (curvatura = desvio da lei de potencia)
+
+sanidade por rodada:
+     p  rep  w_medio  vazao_mbps  pacotes  perdas_netem  p_efetivo  frac_amostras  loadavg
+0.0002    1    83.98       9.694   192995          2458    0.01274         0.9999    2.832
+0.0002    2    111.9       12.92   227491            34  0.0001495         0.9999    1.498
+0.0002    3    99.24       11.46   216995          2455    0.01131         0.9999    1.101
+ 0.001    1    38.28       4.396    90355           443   0.004903         0.9994    1.966
+ 0.001    2    40.73       4.682    87997            86  0.0009773         0.9999   0.7036
+ 0.001    3    38.36       4.412    79383            89   0.001121              1    1.022
+ 0.005    1    18.03       2.048    35982           173   0.004808              1     2.17
+ 0.005    2    17.36       1.969    34960           171   0.004891         0.9999   0.9619
+ 0.005    3    18.14       2.064    35847           168   0.004687         0.9999   0.8096
+  0.02    1    8.485      0.9314    16910           327    0.01934         0.9999    1.968
+  0.02    2    8.633      0.9498    16793           324    0.01929         0.9999   0.7803
+  0.02    3    8.577      0.9434    16572           325    0.01961         0.9999    1.333
+AVISO: reno-p1e-3/rep1: 443 perdas no netem, esperado ~90 (fora de 3 desvios de Poisson)
+AVISO: reno-p2e-4/rep1: 2458 perdas no netem, esperado ~39 (fora de 3 desvios de Poisson)
+AVISO: reno-p2e-4/rep3: 2455 perdas no netem, esperado ~43 (fora de 3 desvios de Poisson)
