@@ -41,7 +41,8 @@ Este repositório parte do código inicial [danielsadoc/trabalho-redes-ig](https
 | `parte5/run_p5.sh`, `analise_p5.py` | rodadas e análise da Parte 5 |
 | `run_p2.sh`, `run_p4.sh`, `run_p5.sh` | atalhos na raiz para executar as Partes 2, 4 e 5 |
 | `plot_all.sh` | regenera os gráficos das Partes 2, 4 e 5 |
-| `faro.txt` | saída salva da análise 4.3/4.4 |
+| `reporte_pt4.txt` | saída salva da análise 4.3/4.4 |
+| `report_pt4.txt` | dados brutos e métricas estatísticas da parte 4 |
 | `LICENSE`, `LICENSE-DADOS.md` | licenças do código e dos dados |
 | `backup/` | versão original do `run_p4.sh` |
 | `ci/`, `.github/workflows/` | testes automáticos herdados do código inicial |
